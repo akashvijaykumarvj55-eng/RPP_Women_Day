@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Women of RPP - Interactive Profile Grid</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --card-width: 220px;
+            --card-height: 260px;
+            --card-gap: 24px;
+            --lift-distance: -10px;
+            --expand-scale: 1.92;
+        }
+
+        body {
+            font-family: "Manrope", sans-serif;
+            background:
+                radial-gradient(circle at 20% 10%, rgba(252, 211, 77, 0.26), transparent 35%),
+                radial-gradient(circle at 80% 85%, rgba(251, 113, 133, 0.22), transparent 32%),
+                linear-gradient(180deg, #fff8f2 0%, #fef6f8 46%, #fffaf5 100%);
+        }
+
+        .display-font {
+            font-family: "Playfair Display", serif;
+        }
+
+        .team-grid {
+            width: calc((var(--card-width) * 5) + (var(--card-gap) * 4));
+            overflow: visible;
+            position: relative;
+        }
+
+        .profile-card {
+            width: var(--card-width);
+            height: var(--card-height);
+            perspective: 1400px;
+            transform-style: preserve-3d;
+            z-index: 1;
+            transition: opacity 220ms ease, filter 220ms ease;
+        }
+
+        .card-lift {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            border-radius: 12px;
+            transform: translateY(0);
+            transition: transform 150ms cubic-bezier(0.33, 1, 0.68, 1), box-shadow 150ms ease;
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.14), 0 2px 4px rgba(15, 23, 42, 0.08);
+        }
+
+        .card-lift::after {
+            content: "";
+            position: absolute;
+            inset: -2px;
+            border-radius: 14px;
+            pointer-events: none;
+            box-shadow: 0 0 0 0 rgba(251, 113, 133, 0);
+            transition: box-shadow 260ms ease;
+        }
+
+        .card-scale {
+            width: 100%;
+            height: 100%;
+            transform-origin: center center;
+            transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .card-flip {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            border-radius: 12px;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        .profile-card.is-active {
+            z-index: 50;
+        }
+
+        .profile-card.is-active .card-lift {
+            transform: translateY(var(--lift-distance));
+            box-shadow: 0 30px 55px rgba(15, 23, 42, 0.32), 0 12px 18px rgba(15, 23, 42, 0.18);
+        }
+
+        .profile-card.is-active .card-lift::after {
+            box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.35), 0 0 34px rgba(251, 113, 133, 0.3);
+        }
+
+        .profile-card.is-active .card-flip {
+            transform: rotateY(180deg);
+            transition-delay: 150ms;
+        }
+
+        .profile-card.is-active .card-scale {
+            transform: scale(var(--expand-scale));
+            transition-delay: 330ms;
+        }
+
+        .profile-card:not(.is-active) .card-flip,
+        .profile-card:not(.is-active) .card-scale {
+            transition-delay: 0ms;
+        }
+
+        .team-grid.has-active .profile-card {
+            opacity: 0.5;
+            filter: blur(0.8px) saturate(0.86);
+        }
+
+        .team-grid.has-active .profile-card.is-active {
+            opacity: 1;
+            filter: none;
+        }
+
+        .bio-clamp {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 3.8em;
+        }
+
+        .desktop-shell {
+            min-width: 1240px;
+        }
+
+        @media (max-width: 1279px) {
+            .desktop-shell {
+                display: none;
+            }
+
+            .mobile-note {
+                display: flex;
+            }
+        }
+    </style>
+</head>
+<body class="m-0 text-slate-800">
+    <main class="desktop-shell min-h-screen flex items-center justify-center px-8 py-14">
+        <section class="w-full max-w-[1320px]">
+            <header class="text-center mb-10">
+                <p class="inline-flex items-center rounded-full border border-rose-200/70 bg-white/70 px-4 py-1 text-sm font-semibold uppercase tracking-[0.16em] text-rose-600">Our Family</p>
+                <h1 class="display-font mt-4 text-5xl font-bold text-slate-900">Women of RPP</h1>
+                <p class="mx-auto mt-3 max-w-2xl text-base text-slate-600">Hover a profile card to lift, flip, and expand into a richer team introduction view.</p>
+            </header>
+
+            <div id="teamGrid" class="team-grid mx-auto grid grid-cols-5 grid-rows-2 gap-6 place-items-center"></div>
+        </section>
+    </main>
+
+    <div class="mobile-note hidden min-h-screen items-center justify-center px-6 text-center text-slate-700">
+        <div class="max-w-md rounded-2xl border border-slate-200 bg-white/90 p-8 shadow-xl">
+            <h2 class="display-font text-3xl font-semibold text-slate-900">Desktop Only</h2>
+            <p class="mt-2 text-sm text-slate-600">This interaction is designed for desktop hover behavior. Open on a larger screen to view the full card experience.</p>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const teamMembers = [
+                {
+                    name: "Bhuvana R.",
+                    title: "AGM - Finance",
+                    bio: "Drives budgeting discipline and long-term financial planning across high-value infrastructure programs.",
+                    photo: "https://i.pravatar.cc/600?img=32",
+                    linkedin: "https://www.linkedin.com/",
+                    email: "mailto:bhuvana@rppinfra.com"
+                },
+                {
+                    name: "Nandhini S.",
+                    title: "Chief HR",
+                    bio: "Shapes culture, mentorship, and people systems that keep teams resilient, engaged, and future-ready.",
+                    photo: "https://i.pravatar.cc/600?img=47",
+                    linkedin: "https://www.linkedin.com/",
+                    email: "mailto:nandhini@rppinfra.com"
+                },
+                {
+                    name: "Priyadharshini K.",
+                    title: "HR Manager",
+                    bio: "Leads talent operations with empathy and precision, ensuring each employee journey feels supported and clear.",
+                    photo: "https://i.pravatar.cc/600?img=44",
+                    linkedin: "https://www.linkedin.com/",
+                    email: "mailto:priyadharshini@rppinfra.com"
+                },
+                {
+                    name: "Renuka P.",
+                    title: "Accounts Executive",
+                    bio: "Maintains reporting accuracy and compliance while enabling faster, more confident project decisions.",
+                    photo: "https://i.pravatar.cc/600?img=15",
+                    linkedin: "https://www.linkedin.com/",
+                    email: "mailto:renuka@rppinfra.com"
+                },
+                {
+                    name: "Nivedita M.",
+                    title: "Accounts Executive",
+                    bio: "Builds dependable workflows for invoice tracking, reconciliation, and month-end closure excellence.",
+                    photo: "https://i.pravatar.cc/600?img=28",
+                    linkedin: "https://www.linkedin.com/",
+                    email: "mailto:nivedita@rppinfra.com"
+                },
+                {
+                    name: "Jeevitha V.",
+                    title: "Accounts Executive",
+                    bio: "Supports cross-team coordination with consistent turnaround and a sharp eye for operational detail.",
+                    photo: "https://i.pravatar.cc/600?img=36",
+                    linkedin: "https://www.linkedin.com/",
+                    email: "mailto:jeevitha@rppinfra.com"
+                },
+                {
+                    name: "Samanthi R.",
+                    title: "Accounts Executive",
+                    bio: "Improves payment cycle visibility and ensures finance updates reach stakeholders without delay.",
+                    photo: "https://i.pravatar.cc/600?img=50",
+                    linkedin: "https://www.linkedin.com/",
+                    email: "mailto:samanthi@rppinfra.com"
+                },
+                {
+                    name: "Sandhiya T.",
+                    title: "Income-Tax Executive",
+                    bio: "Handles direct tax processes and statutory submissions with dependable rigor and deadline control.",
+                    photo: "https://i.pravatar.cc/600?img=48",
+                    linkedin: "https://www.linkedin.com/",
+                    email: "mailto:sandhiya@rppinfra.com"
+                },
+                {
+                    name: "Brindha L.",
+                    title: "Receptionist",
+                    bio: "Creates a welcoming first impression while coordinating communication flow across offices and visitors.",
+                    photo: "https://i.pravatar.cc/600?img=31",
+                    linkedin: "https://www.linkedin.com/",
+                    email: "mailto:brindha@rppinfra.com"
+                },
+                {
+                    name: "Laatha G.",
+                    title: "Housekeeping Specialist",
+                    bio: "Keeps workspaces clean, safe, and organized, helping every team member perform at their best.",
+                    photo: "https://i.pravatar.cc/600?img=25",
+                    linkedin: "https://www.linkedin.com/",
+                    email: "mailto:laatha@rppinfra.com"
+                }
+            ];
+
+            const teamGrid = document.getElementById("teamGrid");
+            if (!teamGrid) return;
+
+            const createCard = (member, index) => {
+                return `
+                    <article class="profile-card relative h-[260px] w-[220px]" data-card-index="${index}">
+                        <div class="card-lift">
+                            <div class="card-scale">
+                                <div class="card-flip">
+                                    <div class="card-face card-front border border-slate-200 bg-white/95 px-5 py-6 text-center">
+                                        <div class="flex h-full flex-col items-center justify-center">
+                                            <img src="${member.photo}" alt="${member.name}" class="h-16 w-16 rounded-full object-cover ring-2 ring-rose-200 ring-offset-2 ring-offset-white shadow-sm">
+                                            <h3 class="mt-4 text-lg font-semibold text-slate-900">${member.name}</h3>
+                                            <p class="mt-1 text-sm font-medium text-slate-500">${member.title}</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-face card-back border border-rose-100 bg-white">
+                                        <div class="flex h-full flex-col">
+                                            <div class="h-[45%] bg-slate-100">
+                                                <img src="${member.photo}" alt="${member.name}" class="h-full w-full object-cover">
+                                            </div>
+                                            <div class="flex flex-1 flex-col px-4 pt-3 pb-4">
+                                                <h3 class="text-[1.05rem] font-semibold leading-tight text-slate-900">${member.name}</h3>
+                                                <p class="mt-1 text-sm font-semibold text-rose-500">${member.title}</p>
+                                                <p class="bio-clamp mt-2 text-[13px] leading-relaxed text-slate-600">${member.bio}</p>
+                                                <div class="mt-auto flex gap-2 pt-3">
+                                                    <a href="${member.linkedin}" target="_blank" rel="noopener noreferrer" class="inline-flex flex-1 items-center justify-center rounded-md bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-700">LinkedIn</a>
+                                                    <a href="${member.email}" class="inline-flex flex-1 items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-rose-300 hover:text-rose-600">Email</a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            };
+
+            teamGrid.innerHTML = teamMembers.map(createCard).join("");
+
+            const cards = Array.from(teamGrid.querySelectorAll(".profile-card"));
+            let activeCard = null;
+
+            const setActiveCard = (card) => {
+                if (activeCard === card) return;
+                activeCard = card;
+                cards.forEach((item) => item.classList.toggle("is-active", item === card));
+                teamGrid.classList.add("has-active");
+            };
+
+            const clearActiveCard = (card) => {
+                if (activeCard !== card) return;
+                card.classList.remove("is-active");
+                activeCard = null;
+                teamGrid.classList.remove("has-active");
+            };
+
+            cards.forEach((card) => {
+                card.addEventListener("mouseenter", () => setActiveCard(card));
+                card.addEventListener("mouseleave", (event) => {
+                    const nextTarget = event.relatedTarget;
+                    if (nextTarget instanceof Node && card.contains(nextTarget)) return;
+                    if (!card.matches(":hover")) clearActiveCard(card);
+                });
+            });
+
+            window.addEventListener("blur", () => {
+                if (!activeCard) return;
+                activeCard.classList.remove("is-active");
+                activeCard = null;
+                teamGrid.classList.remove("has-active");
+            });
+        })();
+    </script>
+</body>
+</html>
